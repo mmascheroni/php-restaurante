@@ -1,0 +1,57 @@
+services:
+  # ---------- Apache + PHP ----------
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lamp_web
+    restart: unless-stopped
+    ports:
+      - "8000:80" # http://localhost:8000
+    volumes:
+      - ./src:/var/www/html
+    depends_on:
+      - db
+    networks:
+      - lampnet
+
+  # ---------- MySQL 8 ----------
+  db:
+    image: mysql:8.0
+    container_name: lamp_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "3308:3306" # acceso opcional desde Workbench/DBeaver
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db:/docker-entrypoint-initdb.d # scripts .sql que se ejecutan al iniciar
+    networks:
+      - lampnet
+
+  # ---------- phpMyAdmin ----------
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: lamp_pma
+    restart: unless-stopped
+    ports:
+      - "8090:80" # http://localhost:8090
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 64M
+    depends_on:
+      - db
+    networks:
+      - lampnet
+
+volumes:
+  db_data:
+
+networks:
+  lampnet:
+    driver: bridge
